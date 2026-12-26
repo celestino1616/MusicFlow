@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111318">
+<title>MusicFlow</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111318;color:#e7e9f0;font-family:Arial,sans-serif;padding-bottom:155px}
+header{padding:24px 22px 12px}
+.logo{font-size:30px;font-weight:900;color:#a5c6ff;letter-spacing:-1px}
+.greeting{font-size:25px;font-weight:800;margin-top:35px}
+.subtitle{color:#aeb2bd;margin-top:9px}
+h2{font-size:23px;margin:30px 0 17px}
+.section{padding:0 22px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.playlists{display:flex;gap:15px;overflow-x:auto;padding:5px 0 12px}
+.card{min-width:165px;height:180px;border-radius:22px;display:flex;align-items:end;padding:14px;font-weight:bold;font-size:19px;background:linear-gradient(145deg,#7a19d7,#142e75);position:relative;overflow:hidden}
+.card:nth-child(2){background:linear-gradient(145deg,#c56a9b,#263b69)}
+.card:nth-child(3){background:linear-gradient(145deg,#db623f,#342048)}
+.card span{z-index:1}
+.card:after{content:"♫";position:absolute;right:10px;top:0;font-size:100px;color:#ffffff25}
+.songbox{background:#1b1e24;border-radius:20px;padding:8px 14px}
+.song{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid #30333a}
+.song:last-child{border:0}
+.cover{width:57px;height:57px;flex-shrink:0;border-radius:12px;background:linear-gradient(140deg,#345d9d,#9b4d9e);display:grid;place-items:center;font-size:25px}
+.info{flex:1;min-width:0}
+.title{font-size:16px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{font-size:13px;color:#aeb2bd;margin-top:6px}
+button{cursor:pointer;border:0;color:inherit;background:none;font-size:17px}
+.playbutton{background:#a5c6ff;color:#10151d;border-radius:50%;width:43px;height:43px;font-size:19px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#202329;display:flex;justify-content:space-around;padding:13px 5px 24px;z-index:10}
+nav button{color:#aeb2bd;padding:9px 15px;border-radius:30px;font-size:23px}
+nav button.active{background:#294f85;color:#fff}
+#player{position:fixed;bottom:76px;left:12px;right:12px;background:#30343d;border-radius:14px;padding:10px 14px;display:none;z-index:9}
+.playerline{display:flex;align-items:center;gap:12px}
+.playerline .info{min-width:0}
+#progress{width:100%;accent-color:#a5c6ff;margin-top:10px}
+.page{display:none}
+.page.active{display:block}
+input{background:#252a33;border:1px solid #414957;border-radius:12px;padding:14px;color:white;width:100%;font-size:16px;margin:9px 0}
+.action{background:#294f85;color:white;border-radius:12px;padding:13px 17px;font-weight:bold;margin-top:10px}
+.muted{color:#aeb2bd;font-size:14px;line-height:1.6}
+.empty{text-align:center;padding:35px 15px;color:#aeb2bd}
+#toast{position:fixed;bottom:155px;left:20px;right:20px;text-align:center;background:#303b4b;padding:13px;border-radius:12px;display:none;z-index:20}
+label.action{display:inline-block;cursor:pointer}
+@media(min-width:700px){main{max-width:850px;margin:auto}.section{padding:0 30px}header{max-width:850px;margin:auto}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">MusicFlow.</div>
+ <div class="greeting" id="greeting">Bem-vindo de volta!</div>
+ <div class="subtitle">Sua música, do seu jeito. 🎧</div>
+</header>
+
+<main>
+<section id="home" class="page active">
+ <div class="section">
+  <div class="row"><h2>☰ Playlists sugeridas</h2></div>
+  <div class="playlists">
+   <div class="card"><span>PHONK 🔥</span></div>
+   <div class="card"><span>Pop Hits 🎤</span></div>
+   <div class="card"><span>Relax 🎹</span></div>
+  </div>
+  <div class="row">
+   <h2>✦ Recomendado para você</h2>
+   <button class="playbutton" onclick="showToast('Adicione suas músicas para reproduzir.')">▶</button>
+  </div>
+  <div class="songbox" id="recommended"></div>
+ </div>
+</section>
+
+<section id="search" class="page">
+ <div class="section">
+  <h2>🔎 Pesquisar músicas</h2>
+  <input id="query" placeholder="O que você quer ouvir?" oninput="renderSearch()">
+  <div id="searchResults"></div>
+ </div>
+</section>
+
+<section id="library" class="page">
+ <div class="section">
+  <h2>📚 Sua biblioteca</h2>
+  <button class="action" onclick="createPlaylist()">＋ Criar playlist</button>
+  <label class="action" for="audioFiles">＋ Adicionar músicas do celular</label>
+  <input id="audioFiles" type="file" accept="audio/*" multiple style="display:none">
+  <h2>❤️ Favoritas</h2>
+  <div id="favorites"></div>
+  <h2>🎵 Músicas adicionadas</h2>
+  <div id="localSongs"></div>
+  <h2>Minhas playlists</h2>
+  <div id="myPlaylists"></div>
+ </div>
+</section>
+
+<section id="settings" class="page">
+ <div class="section">
+  <h2>⚙️ Configurações</h2>
+  <h3>Seu perfil</h3>
+  <p class="muted">Escolha como deseja ser recebido no MusicFlow. O nome fica salvo somente neste aparelho.</p>
+  <input id="nameInput" placeholder="Digite seu nome">
+  <button class="action" onclick="saveName()">Salvar meu nome</button>
+  <h2>Personalização</h2>
+  <p class="muted">MusicFlow • Tema escuro • Interface azul</p>
+  <h2>Minha conta</h2>
+  <p class="muted">Esta versão é uma demonstração da interface. O cadastro Firebase será conectado na integração Android.</p>
+ </div>
+</section>
+</main>
+
+<div id="player">
+ <div class="playerline">
+  <div class="cover">♫</div>
+  <div class="info">
+   <div class="title" id="currentTitle">Nenhuma música</div>
+   <div class="artist" id="currentArtist">Escolha uma música</div>
+  </div>
+  <button onclick="previousSong()">⏮</button>
+  <button onclick="togglePlay()" id="playControl">▶</button>
+  <button onclick="nextSong()">⏭</button>
+ </div>
+ <input type="range" id="progress" min="0" max="100" value="0">
+</div>
+
+<nav>
+ <button class="active" onclick="navigate('home',this)">⌂</button>
+ <button onclick="navigate('search',this)">⌕</button>
+ <button onclick="navigate('library',this)">▤</button>
+ <button onclick="navigate('settings',this)">⚙</button>
+</nav>
+
+<div id="toast"></div>
+<audio id="audio"></audio>
+
+<script>
+const demoSongs=[
+ {id:1,title:"It's the Most Wonderful Time",artist:"Andy Williams",icon:"🎄"},
+ {id:2,title:"Last Christmas",artist:"Wham!",icon:"🎁"},
+ {id:3,title:"Rockin' Around The Christmas Tree",artist:"Brenda Lee",icon:"🎅"},
+ {id:4,title:"Jingle Bell Rock",artist:"Bobby Helms",icon:"🔔"},
+ {id:5,title:"Blinding Lights",artist:"The Weeknd",icon:"🌃"},
+ {id:6,title:"Perfect",artist:"Ed Sheeran",icon:"❤️"}
+];
+let songs=[...demoSongs];
+let favorites=JSON.parse(localStorage.getItem("mf_favorites")||"[]");
+let playlists=JSON.parse(localStorage.getItem("mf_playlists")||"[]");
+let currentIndex=-1;
+const audio=document.getElementById("audio");
+
+function safe(text){
+ return String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showToast(message){
+ const t=document.getElementById("toast");
+ t.textContent=message;t.style.display="block";
+ setTimeout(()=>t.style.display="none",2600);
+}
+function navigate(page,button){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(page).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ if(page==="library")renderLibrary();
+ if(page==="search")renderSearch();
+}
+function renderSongs(list,target){
+ const box=document.getElementById(target);
+ if(!list.length){box.innerHTML='<div class="empty">Nada por aqui ainda.</div>';return;}
+ box.innerHTML='<div class="songbox">'+list.map(s=>`
+  <div class="song">
+   <div class="cover">${safe(s.icon||"♫")}</div>
+   <div class="info"><div class="title">${safe(s.title)}</div><div class="artist">${safe(s.artist)}</div></div>
+   <button onclick="toggleFavorite(${s.id})">${favorites.includes(s.id)?"❤️":"♡"}</button>
+   <button onclick="playSong(${s.id})">▶</button>
+  </div>`).join("")+'</div>';
+}
+function renderHome(){renderSongs(songs.slice(0,6),"recommended");}
+function renderSearch(){
+ const q=(document.getElementById("query").value||"").toLowerCase();
+ renderSongs(songs.filter(s=>(s.title+" "+s.artist).toLowerCase().includes(q)),"searchResults");
+}
+function renderLibrary(){
+ renderSongs(songs.filter(s=>favorites.includes(s.id)),"favorites");
+ renderSongs(songs.filter(s=>s.local),"localSongs");
+ document.getElementById("myPlaylists").innerHTML=playlists.length?
+ playlists.map(p=>`<div class="song"><div class="cover">♫</div><div class="info"><div class="title">${safe(p)}</div><div class="artist">Playlist pessoal</div></div></div>`).join(""):'<p class="muted">Você ainda não criou playlists.</p>';
+}
+function toggleFavorite(id){
+ favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
+ localStorage.setItem("mf_favorites",JSON.stringify(favorites));
+ renderHome();renderSearch();renderLibrary();
+}
+function playSong(id){
+ currentIndex=songs.findIndex(s=>s.id===id);
+ const s=songs[currentIndex];
+ document.getElementById("player").style.display="block";
+ document.getElementById("currentTitle").textContent=s.title;
+ document.getElementById("currentArtist").textContent=s.artist;
+ if(!s.url){audio.pause();document.getElementById("playControl").textContent="▶";showToast("Esta é uma música demonstrativa. Adicione o arquivo de áudio para ouvi-la.");return;}
+ audio.src=s.url;audio.play().then(()=>document.getElementById("playControl").textContent="Ⅱ").catch(()=>showToast("Não foi possível reproduzir este arquivo."));
+}
+function togglePlay(){
+ if(currentIndex<0){showToast("Escolha uma música primeiro.");return;}
+ if(!songs[currentIndex].url){showToast("Adicione o arquivo de áudio desta música.");return;}
+ if(audio.paused){audio.play();document.getElementById("playControl").textContent="Ⅱ";}
+ else{audio.pause();document.getElementById("playControl").textContent="▶";}
+}
+function nextSong(){if(songs.length){playSong(songs[(currentIndex+1+songs.length)%songs.length].id);}}
+function previousSong(){if(songs.length){playSong(songs[(currentIndex-1+songs.length)%songs.length].id);}}
+audio.ontimeupdate=()=>{
+ if(audio.duration)document.getElementById("progress").value=audio.currentTime/audio.duration*100;
+};
+document.getElementById("progress").oninput=e=>{
+ if(audio.duration)audio.currentTime=audio.duration*e.target.value/100;
+};
+audio.onended=nextSong;
+
+document.getElementById("audioFiles").addEventListener("change",e=>{
+ [...e.target.files].forEach(file=>{
+  const url=URL.createObjectURL(file);
+  songs.push({id:Date.now()+Math.random(),title:file.name.replace(/\.[^.]+$/,""),artist:"Arquivo do seu celular",icon:"🎵",url,local:true});
+ });
+ renderHome();renderLibrary();showToast("Música adicionada à biblioteca!");
+ e.target.value="";
+});
+function createPlaylist(){
+ const name=prompt("Qual será o nome da playlist?");
+ if(!name||!name.trim())return;
+ playlists.push(name.trim());
+ localStorage.setItem("mf_playlists",JSON.stringify(playlists));
+ renderLibrary();showToast("Playlist criada!");
+}
+function saveName(){
+ const name=document.getElementById("nameInput").value.trim();
+ if(!name){showToast("Digite um nome primeiro.");return;}
+ localStorage.setItem("mf_display_name",name);
+ updateGreeting();showToast("Nome personalizado salvo neste aparelho!");
+}
+function updateGreeting(){
+ const name=localStorage.getItem("mf_display_name");
+ document.getElementById("greeting").textContent=name?"Bem-vindo de volta, "+name+"!":"Bem-vindo de volta!";
+ document.getElementById("nameInput").value=name||"";
+}
+updateGreeting();renderHome();renderLibrary();
+</script>
+</body>
+</html>
